@@ -26,13 +26,6 @@ redirect_from:
         <a href="{{ base_path }}/contact/" class="btn">Contact</a>
       </div>
     </div>
-    <div class="hero-frame">
-      <div class="hero-clip"><img class="hero-portrait" src="{{ site.author.avatar | prepend: '/images/' | prepend: base_path }}" alt="{{ site.author.name }}"></div>
-      <svg viewBox="0 0 200 224" aria-hidden="true">
-        <path class="cell-line" d="M100 6 192 59 192 165 100 218 8 165 8 59Z"/>
-        <path class="cell-wave" pathLength="100" d="M100 6 192 59 192 165 100 218 8 165 8 59Z"/>
-      </svg>
-    </div>
   </div>
 </section>
 
@@ -59,6 +52,5 @@ redirect_from:
 </section>
 
 <p class="background-note">
-  In the background: waves at the edges of a topological crystal (Haldane model), calculated live. Click an empty
-  place to take some atoms away.
+  In the background: a village night in Assam. The smoke, the fireflies and the water answer to your hand.
 </p>
