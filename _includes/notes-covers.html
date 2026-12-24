@@ -1,0 +1,5 @@
+<div class="covers">
+  {% for note in site.data.notes %}
+    <a class="cover" href="{{ base_path }}/files/{{ note.pdf }}"><img src="{{ base_path }}/images/notes/{{ note.cover }}" alt="{{ note.title }}" width="720" height="1018"></a>
+  {% endfor %}
+</div>

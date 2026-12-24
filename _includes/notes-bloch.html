@@ -1,0 +1,6 @@
+<div class="bloch">
+  <div class="bloch-ball"></div>
+  {% for note in site.data.notes %}
+    <a class="ket" href="{{ base_path }}/files/{{ note.pdf }}">{{ note.title }}</a>
+  {% endfor %}
+</div>

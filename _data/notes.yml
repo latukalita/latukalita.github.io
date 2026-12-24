@@ -1,6 +1,8 @@
-# Personal notes, shown as cells on the home page and on /notes/.
-# To add a new one, copy the two lines below and put the PDF into files/.
+# Personal notes: states on the Bloch sphere of the home page (assets/js/living-figures.js), book covers on /notes/.
+# To add a new one, copy the three lines below, put the PDF into files/ and a picture of its first page into images/notes/.
 - title: "Open Quantum Systems"
   pdf: Open_Quantum_Systems_Latu_Kalita.pdf
+  cover: oqs.webp
 - title: "Condensed Matter Physics&nbsp;I"
   pdf: Condensed_Matter_Physics_I_Latu_Kalita.pdf
+  cover: cmp1.webp

@@ -10,47 +10,36 @@ redirect_from:
 {% include base_path %}
 
 <section class="hero-section hero-home">
-  <div class="hero-grid">
-    <div class="hero-copy">
-      <div class="section-label"><span>Welcome</span></div>
-      <h1>{{ site.author.name }}</h1>
-      <p class="intro-text">
-        I'm a Junior Research Fellow at {{ site.author.employer }}, working on theoretical condensed matter
-        physics — the interplay of topology, dissipation, and non-equilibrium dynamics. I'm particularly drawn
-        to non-Hermitian physics, Floquet engineering, and entanglement structure in topological phases.
-      </p>
-      <div class="button-row">
-        <a href="{{ base_path }}/publications/" class="btn">Publications</a>
-        <a href="{{ base_path }}/notes/" class="btn">Notes</a>
-        <a href="{{ base_path }}/cv/" class="btn">CV</a>
-        <a href="{{ base_path }}/contact/" class="btn">Contact</a>
+  <div class="hero-copy">
+    <div class="hero-me">
+      <img src="{{ base_path }}/images/latu.webp" alt="{{ site.author.name }}" width="520" height="520">
+      <div>
+        <h1>{{ site.author.name }}</h1>
+        <p class="hero-role">Junior Research Fellow<br>{{ site.author.employer }}<br>Theoretical condensed matter physics</p>
       </div>
     </div>
+    <blockquote class="hero-quote">
+      <p>&ldquo;My innocence is my revolution&rdquo;</p>
+    </blockquote>
   </div>
 </section>
 
-<section class="home-section" id="research">
+<section class="home-section research" id="research">
   <div class="section-heading">
-    <div class="section-label"><span>Research</span></div>
     <h2>What I work on</h2>
-    <p>
-      My work spans Floquet engineering of higher- and hybrid-order topological phases, non-Bloch band theory and
-      the non-Hermitian skin effect, and the entanglement structure of driven, disordered, and monitored fermionic
-      systems. I'm extending this towards measurement-induced transitions in Majorana circuits, open quantum
-      systems, and field-theoretic descriptions of topological criticality.
-    </p>
+    <p>Quantum mechanics has always fascinated me, particularly the way a few fundamental principles can give rise to a remarkably rich variety of physical phenomena. I am drawn to understanding how these principles manifest in different physical systems and lead to unexpected behaviour. During my MSc in Physics at IIT Guwahati, this fascination led me towards topology in quantum systems, particularly how their properties can change when they are driven in time or coupled to their surroundings.</p>
+    <p>My earlier work explored several aspects of nonequilibrium quantum matter: how periodic driving can create topological phases that have no equilibrium counterpart, how non-Hermitian dynamics can lead to unusual accumulation of states at system boundaries, and how driving can produce nonreciprocal responses in superconductors.</p>
+    <p>At IISER Thiruvananthapuram, my research continues to explore quantum matter away from equilibrium. One direction concerns periodically driven topological systems, where I study how disorder and its spatial correlations shape the quasienergy spectrum, entanglement and Majorana boundary modes. I am also interested in the quantum geometry of energy bands and how it influences the dynamics and spreading of quantum states in the presence of fields. More broadly, I am drawn to the interplay between topology, quantum geometry, disorder, entanglement and open quantum systems.</p>
+    <p>Across these different directions, I find myself returning to the same question: how do simple ingredients, when brought together, give rise to unexpected forms of behaviour?</p>
   </div>
+  <figure class="waves" hidden>
+    <canvas role="img" aria-label="Glowing waves drawn by lines of equal height. They rise under the cursor and spread as ripples."></canvas>
+  </figure>
 </section>
 
 <section class="home-section" id="notes-preview">
   <div class="section-heading">
-    <div class="section-label"><span>Notes</span></div>
     <h2><a href="{{ base_path }}/notes/">Personal Notes</a></h2>
-    <p>Click a cell to read.</p>
   </div>
-  {% include notes-cells.html %}
+  {% include notes-bloch.html %}
 </section>
-
-<p class="background-note">
-  In the background: a village night in Assam. The smoke, the fireflies and the water answer to your hand.
-</p>

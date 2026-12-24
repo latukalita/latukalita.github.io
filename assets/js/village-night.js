@@ -223,14 +223,15 @@ window.VillageNight.place = (w, h) => { const W = 1672, H = 941, O = 1.012, s = 
 /* Puts the scene behind the page: first the still picture, then the living one fades in over it.
    With "reduce motion" or without WebGL the still picture stays. */
 {
-  const dir = document.currentScript.dataset.images, home = !!document.querySelector(".hero-home"), root = document.documentElement;
-  const IMG = {}; for (const n of ["original", "plate", "stars", "m1", "m1a", "m2"]) IMG[n] = dir + n + ".webp";
+  const dir = document.currentScript.dataset.images, root = document.documentElement, home = () => !!document.querySelector(".hero-home"), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const IMG = window.NIGHT_IMAGES || {}; for (const n of ["original", "plate", "stars", "m1", "m1a", "m2"]) IMG[n] = IMG[n] || dir + n + ".webp";
   const box = document.createElement("div"), img = new Image(), canvas = document.createElement("canvas"), veil = document.createElement("div");
   box.id = "night"; veil.id = "night-veil"; box.setAttribute("aria-hidden", "true"); img.alt = ""; img.src = IMG.original; box.append(img, canvas, veil); document.body.prepend(box);
-  const fit = () => { const v = VillageNight.place(box.clientWidth, box.clientHeight); Object.assign(img.style, { width: 1672 * v.s + "px", left: -v.x * v.s + "px", top: -v.y * v.s + "px" }); };
-  const dim = () => root.style.setProperty("--dim", home ? Math.min(1, Math.max(0, scrollY / (innerHeight * .7))).toFixed(3) : 1);      // darker while reading
-  fit(); dim(); addEventListener("resize", fit); addEventListener("scroll", dim, { passive: true });
   const calm = matchMedia("(prefers-reduced-motion: reduce)"); let api = null;
-  const start = () => { if (api) { api.stop(); api = null; canvas.style.opacity = 0; } if (!calm.matches) try { api = VillageNight(canvas, IMG, { quality: home ? 1 : .7, manual: window.__manual }); } catch (e) { console.error(e); } if ("__manual" in window) window.__vn = api; };
-  start(); calm.addEventListener("change", start);
+
+  const fit = () => { const v = VillageNight.place(box.clientWidth, box.clientHeight); Object.assign(img.style, { width: 1672 * v.s + "px", left: -v.x * v.s + "px", top: -v.y * v.s + "px" }); };
+  const dim = () => root.style.setProperty("--dim", home() ? clamp(scrollY / (innerHeight * .7), 0, 1).toFixed(3) : 1);      // darker while reading
+  fit(); dim(); addEventListener("resize", fit); addEventListener("scroll", dim, { passive: true });
+  const start = () => { if (api) { api.stop(); api = null; canvas.style.opacity = 0; } if (!calm.matches) try { api = VillageNight(canvas, IMG, { quality: home() ? 1 : .7, manual: window.__manual }); } catch (e) { console.error(e); } if ("__manual" in window) window.__vn = api; };
+  start(); calm.addEventListener("change", start); window.nightPage = () => { fit(); dim(); };
 }

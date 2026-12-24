@@ -2,8 +2,7 @@
 layout: archive
 title: "CV"
 permalink: /cv/
-author_profile: true
-hide_contact_details: true
+author_profile: false
 redirect_from:
   - /resume
 ---
@@ -14,7 +13,7 @@ redirect_from:
 
 Research Interests
 ======
-Theoretical and computational condensed matter physics, centred on the interplay of topology, non-Hermiticity, and periodic driving. My current work spans Floquet engineering of higher- and hybrid-order topological phases, non-Bloch band theory and the non-Hermitian skin effect, and the entanglement structure of driven, disordered, and monitored fermionic systems. I am extending this towards measurement-induced transitions in Majorana circuits, open quantum systems, and field-theoretic descriptions of topological criticality.
+Theoretical and computational condensed matter physics. My earlier work is on periodically driven systems: higher- and hybrid-order topological phases, non-Bloch band theory and the non-Hermitian skin effect, and the superconducting diode effect. My current work is on the quantum geometry of energy bands and how it governs the motion and the spreading of electrons, and on the entanglement and critical behaviour of driven, disordered topological systems.
 
 Research Positions
 ======
