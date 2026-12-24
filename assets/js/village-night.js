@@ -35,7 +35,7 @@ window.VillageNight = function (canvas, IMG, opt) {
   function pass(pr, F, vals) { use(pr, vals); gl.bindFramebuffer(gl.FRAMEBUFFER, F.b.f); gl.viewport(0, 0, F.w, F.h); gl.drawArrays(gl.TRIANGLES, 0, 3); F.swap(); }
 
   // ---------- pointer: a body with inertia ("hand") that follows the real cursor
-  const hand = { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0, tx: 0, ty: 0, on: 0, seen: false, down: false, press: 0, still: 0, speed: 0 }, view = { s: 1, x: 0, y: 0, w: 1, h: 1 };
+  const hand = { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0, tx: 0, ty: 0, on: 0, seen: false, down: false, press: 0, still: 0, speed: 0, finger: false }, view = { s: 1, x: 0, y: 0, w: 1, h: 1 };
   function moveHand(dt) {
     hand.px = hand.x; hand.py = hand.y; const k = 1 - exp(-dt * 26); hand.x += (hand.tx - hand.x) * k; hand.y += (hand.ty - hand.y) * k;
     const q = 1 - exp(-dt * 18); hand.vx += ((hand.x - hand.px) / dt - hand.vx) * q; hand.vy += ((hand.y - hand.py) / dt - hand.vy) * q;
@@ -104,12 +104,12 @@ window.VillageNight = function (canvas, IMG, opt) {
     return {
       list: L, fill(n) { while (L.length < n) { const u = random(); add(u < .4 ? mix(.12, .3, random()) : u < .8 ? mix(.4, .7, random()) : mix(.8, 1.1, random())); } L.length = n; for (const f of L) if (f.hx < view.x || f.hx > view.x + view.w) f.hx = f.x = view.x + random() * view.w; },
       step(t, dt) {
-        const calm = hand.on * (hand.speed < 520 ? 1 : 0);
+        const scare = hand.finger ? 240 : 620, calm = hand.on * (hand.speed < scare * .84 ? 1 : 0);                       // a finger is slower than a mouse
         for (const f of L) {
           f.da += (-1.6 * f.da + 3.4 * (random() - .5) / Math.sqrt(dt)) * dt; f.a += f.da * dt + .25 * sin(.37 * t + f.k) * dt; const burst = .65 + .55 * sin(.5 * t + f.k) * sin(.23 * t + 2 * f.k);
           let wx = cos(f.a) * f.v * burst, wy = sin(f.a) * f.v * .62 * burst + 3 * sin(1.7 * t + f.k), rate = 1.5; const hx = f.hx - f.x, hy = f.hy - f.y, hd = hypot(hx, hy) + 1, far = clamp((hd - 130) / 260, 0, 1); wx += hx / hd * 16 * far; wy += hy / hd * 16 * far;
           const dx = hand.x - f.x, dy = hand.y - f.y, d = hypot(dx, dy) + .1, reach = 130 + 130 * f.z;
-          if (f.fear > 0) f.fear -= dt; else if (hand.speed > 620 && d < 165 && hand.on > .4) { const c = random() * 1.4 - .7, s = mix(150, 330, random()) * (1 - d / 330) * (.5 + .6 * f.z), ux = -dx / d, uy = -dy / d; f.vx += (ux * cos(c) - uy * sin(c)) * s + hand.vx * .10; f.vy += (ux * sin(c) + uy * cos(c)) * s + hand.vy * .10; f.fear = mix(.9, 2.1, random()); f.like = 0; f.bored = f.fear + mix(.5, 3, random()); f.ph = .02; f.a = Math.atan2(f.vy, f.vx); }
+          if (f.fear > 0) f.fear -= dt; else if (hand.speed > scare && d < (hand.finger ? 200 : 165) && hand.on > .4) { const c = random() * 1.4 - .7, s = mix(150, 330, random()) * (1 - d / 330) * (.5 + .6 * f.z), ux = -dx / d, uy = -dy / d; f.vx += (ux * cos(c) - uy * sin(c)) * s + hand.vx * .10; f.vy += (ux * sin(c) + uy * cos(c)) * s + hand.vy * .10; f.fear = mix(.9, 2.1, random()); f.like = 0; f.bored = f.fear + mix(.5, 3, random()); f.ph = .02; f.a = Math.atan2(f.vy, f.vx); }
           if (f.bored > 0) f.bored -= dt; else if (f.like <= 0 && calm && d < reach && random() < dt * 2.2) f.like = mix(4, 12, random());
           if (f.like > 0) { f.like -= dt; if (d > reach * 2.1 || f.like <= 0) { f.like = 0; f.bored = mix(4, 11, random()); f.hx = clamp(f.x + mix(-160, 160, random()), view.x + 20, view.x + view.w - 20); }
             const g = min(1, f.like / 1.2) * hand.on, a = f.k + t * f.side * mix(.5, 1.1, f.br) + sin(.8 * t + f.k), gx = hand.x + f.r * cos(a) - f.x, gy = hand.y + f.r * .7 * sin(a) - 6 - f.y, gd = hypot(gx, gy) + 1, sp = min(gd * 1.5, 70 + 90 * f.z); wx = mix(wx, gx / gd * sp + .45 * wx, g); wy = mix(wy, gy / gd * sp + .45 * wy, g); rate = 2.4; }
@@ -203,7 +203,9 @@ window.VillageNight = function (canvas, IMG, opt) {
   // ---------- events
   const at = e => { const r = canvas.getBoundingClientRect(); return [view.x + (e.clientX - r.left) / view.s, view.y + (e.clientY - r.top) / view.s]; };
   const enter = e => { [hand.tx, hand.ty] = at(e); if (!hand.seen) { hand.x = hand.px = hand.tx; hand.y = hand.py = hand.ty; hand.vx = hand.vy = 0; } hand.seen = true; }, down = e => { enter(e); hand.down = true; }, up = e => { hand.down = false; if (e.pointerType !== "mouse") hand.seen = false; }, leave = () => { hand.seen = hand.down = false; };
-  const on = [[window, "pointermove", enter], [window, "pointerdown", down], [window, "pointerup", up], [window, "pointercancel", up], [document.documentElement, "pointerleave", leave], [window, "blur", leave], [window, "resize", resize]]; on.forEach(([o, n, f]) => o.addEventListener(n, f, { passive: true }));
+  /* fingers: the browser cancels pointer events as soon as a finger scrolls the page, but touch events go on, so the smoke and the fireflies follow one finger even while scrolling */
+  let lift = 0; const mouse = f => e => { if (e.pointerType !== "touch") { hand.finger = false; f(e); } }, touch = e => { clearTimeout(lift); const f = e.touches[0]; if (!f) return; hand.finger = true; if (e.type === "touchstart" && e.touches.length === 1) { hand.seen = false; hand.on = max(hand.on, .75); } down(f); }, off = e => { if (e.touches.length) return; hand.down = false; clearTimeout(lift); lift = setTimeout(leave, 350); };
+  const on = [[window, "pointermove", mouse(enter)], [window, "pointerdown", mouse(down)], [window, "pointerup", mouse(up)], [window, "pointercancel", mouse(up)], [window, "touchstart", touch], [window, "touchmove", touch], [window, "touchend", off], [window, "touchcancel", off], [document.documentElement, "pointerleave", leave], [window, "blur", leave], [window, "resize", resize]]; on.forEach(([o, n, f]) => o.addEventListener(n, f, { passive: true }));
   const lost = e => { e.preventDefault(); cancelAnimationFrame(raf); dead = true; canvas.style.opacity = 0; }; canvas.addEventListener("webglcontextlost", lost);
 
   const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });

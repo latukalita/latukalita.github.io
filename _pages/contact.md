@@ -42,6 +42,18 @@ title: "Contact"
     <p>You can also find my work and code at these profiles.</p>
   </div>
   <ul class="contact-list contact-list--profiles">
+    {% if site.author.googlescholar %}
+      <li>
+        <i class="ai ai-google-scholar ai-fw" aria-hidden="true"></i>
+        <a href="{{ site.author.googlescholar }}">Google Scholar</a>
+      </li>
+    {% endif %}
+    {% if site.author.inspire-hep %}
+      <li>
+        <i class="ai ai-inspire ai-fw" aria-hidden="true"></i>
+        <a href="{{ site.author.inspire-hep }}">INSPIRE</a>
+      </li>
+    {% endif %}
     {% if site.author.orcid %}
       <li>
         <i class="ai ai-orcid ai-fw" aria-hidden="true"></i>

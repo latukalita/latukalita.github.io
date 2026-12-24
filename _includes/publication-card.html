@@ -1,0 +1,7 @@
+<article class="paper">
+  <p class="paper-venue">{{ post.venue }}<span>{{ post.date | date: "%Y" }}</span></p>
+  <h3><a href="{% if post.journalurl %}{{ post.journalurl }}{% else %}{{ post.arxivurl }}{% endif %}">{{ post.title }}</a></h3>
+  {% if post.coauthors %}<p class="paper-with">with {{ post.coauthors }}</p>{% endif %}
+  <p class="paper-text">{{ post.excerpt | strip_html }}</p>
+  <p class="paper-links">{% if post.journalurl %}<a href="{{ post.journalurl }}">{{ post.journalname }}</a>{% endif %}{% if post.arxivurl %}<a href="{{ post.arxivurl }}">arXiv</a>{% endif %}</p>
+</article>

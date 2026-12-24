@@ -1,6 +1,7 @@
 ---
 title: "Floquet generation of hybrid-order topology and Z₂-like bipolar localization"
 collection: publications
+coauthors: 'K. Roy, B. Tanatar and S. Basu'
 category: manuscripts
 permalink: /publication/2026-10-26-floquet-hybrid-order-topology
 excerpt: 'Periodic driving of the BBH quadrupolar insulator yields a hybrid-order phase with coexisting dispersive edge states and corner modes; with non-reciprocal hopping, a Z₂-like skin effect shows a sharp unipolar-to-bipolar localization transition, captured by a two-dimensional non-Bloch GBZ.'

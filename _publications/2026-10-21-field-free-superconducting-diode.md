@@ -1,6 +1,7 @@
 ---
 title: "From Traveling Waves to Synthetic Gauge Fields: A Field-Free Route to Superconducting Diode Effect"
 collection: publications
+coauthors: 'K. Roy, B. Tanatar and S. Basu'
 category: manuscripts
 permalink: /publication/2026-10-21-field-free-superconducting-diode
 excerpt: 'A traveling-wave chemical-potential drive breaks inversion and time-reversal symmetry without a magnetic field, generating a synthetic gauge flux in a helical Shiba chain and a tunable, reversible superconducting diode effect (about 50% rectification in the topological phase).'
