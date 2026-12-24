@@ -9,9 +9,8 @@ redirect_from:
 
 {% include base_path %}
 
-<section class="hero-section">
+<section class="hero-section hero-home">
   <div class="hero-grid">
-    <img class="hero-portrait" src="{{ site.author.avatar | prepend: '/images/' | prepend: base_path }}" alt="{{ site.author.name }}">
     <div class="hero-copy">
       <div class="section-label"><span>Welcome</span></div>
       <h1>{{ site.author.name }}</h1>
@@ -26,6 +25,13 @@ redirect_from:
         <a href="{{ base_path }}/cv/" class="btn">CV</a>
         <a href="{{ base_path }}/contact/" class="btn">Contact</a>
       </div>
+    </div>
+    <div class="hero-frame">
+      <div class="hero-clip"><img class="hero-portrait" src="{{ site.author.avatar | prepend: '/images/' | prepend: base_path }}" alt="{{ site.author.name }}"></div>
+      <svg viewBox="0 0 200 224" aria-hidden="true">
+        <path class="cell-line" d="M100 6 192 59 192 165 100 218 8 165 8 59Z"/>
+        <path class="cell-wave" pathLength="100" d="M100 6 192 59 192 165 100 218 8 165 8 59Z"/>
+      </svg>
     </div>
   </div>
 </section>
@@ -47,7 +53,12 @@ redirect_from:
   <div class="section-heading">
     <div class="section-label"><span>Notes</span></div>
     <h2><a href="{{ base_path }}/notes/">Personal Notes</a></h2>
-    <p>Click a cover to read.</p>
+    <p>Click a cell to read.</p>
   </div>
-  {% include notes-shelf.html %}
+  {% include notes-cells.html %}
 </section>
+
+<p class="background-note">
+  In the background: waves at the edges of a topological crystal (Haldane model), calculated live. Click an empty
+  place to take some atoms away.
+</p>
