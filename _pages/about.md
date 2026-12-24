@@ -32,8 +32,8 @@ redirect_from:
     <p>At IISER Thiruvananthapuram, my research continues to explore quantum matter away from equilibrium. One direction concerns periodically driven topological systems, where I study how disorder and its spatial correlations shape the quasienergy spectrum, entanglement and Majorana boundary modes. I am also interested in the quantum geometry of energy bands and how it influences the dynamics and spreading of quantum states in the presence of fields. More broadly, I am drawn to the interplay between topology, quantum geometry, disorder, entanglement and open quantum systems.</p>
     <p>Across these different directions, I find myself returning to the same question: how do simple ingredients, when brought together, give rise to unexpected forms of behaviour?</p>
   </div>
-  <figure class="waves" hidden>
-    <canvas role="img" aria-label="Glowing waves drawn by lines of equal height. They rise under the cursor and spread as ripples."></canvas>
+  <figure class="atom" hidden>
+    <canvas role="img" aria-label="A hydrogen atom driven by light from one orbital to the next, drawn as thousands of flowing dots."></canvas>
   </figure>
 </section>
 

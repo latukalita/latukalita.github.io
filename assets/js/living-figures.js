@@ -1,10 +1,10 @@
 /* Two small living figures of the site, both plain WebGL2.
-   1. .waves   - a glowing landscape drawn by lines of equal height. Slow hills plus a real field phi on a grid,
-                 phi_tt = c^2 lap(phi) - m^2 phi - g phi_t + source,  and the source is the cursor: at rest it lifts a peak, moving it sends ripples.
+   1. .atom    - a hydrogen atom driven by light from one orbital to the next. Thousands of dots flow with the probability current v = Im(grad psi / psi);
+                 their density is |psi|^2 and their colour the phase. The cursor turns the atom, a click sends it to the next orbital at once.
    2. .bloch   - the notes are states on the surface of a Bloch sphere. The state vector s is called to one note after the other,
                  ds/dt = w (n x s) + g (n - (n.s) s),  so it precesses around the direction n of the note and relaxes into it; the note it points at lights up.
                  Pointing at a title calls the vector at once; over the sphere it follows the hand. The place of a note on the sphere comes from the place of its title.
-   Both stop when out of sight. With "reduce motion" they are still pictures; without WebGL the waves are left out and the sphere is a plain circle. */
+   Both stop when out of sight. With "reduce motion" they are still pictures; without WebGL the atom is left out and the sphere is a plain circle. */
 {
   const calm = matchMedia("(prefers-reduced-motion: reduce)"), { sin, cos, PI, min, max, hypot, exp, random } = Math, clamp = (x, a, b) => max(a, min(b, x));
   const FULL = `#version 300 es
@@ -15,7 +15,7 @@
   function context(cv) {
     const gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl || !(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))) return null;
     gl.bindVertexArray(gl.createVertexArray());
-    const prog = (vs, fs) => { const P = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(P, h); } gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(P)); const u = {}; return { P, u: n => n in u ? u[n] : u[n] = gl.getUniformLocation(P, n) }; };
+    const prog = (vs, fs, keep) => { const P = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(P, h); } if (keep) gl.transformFeedbackVaryings(P, keep, gl.SEPARATE_ATTRIBS); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(P)); const u = {}; return { P, u: n => n in u ? u[n] : u[n] = gl.getUniformLocation(P, n) }; };
     const target = (w, h) => { const tex = gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return { tex, fb, w, h, free() { gl.deleteTexture(tex); gl.deleteFramebuffer(fb); } }; };
     const into = t => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fb : null); gl.viewport(0, 0, t ? t.w : cv.width, t ? t.h : cv.height); }, read = (p, name, t, n) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.uniform1i(p.u(name), n); };
     return { gl, prog, target, into, read };
@@ -30,73 +30,61 @@
     resize(1); look.observe(el); watch.observe(el); calm.addEventListener("change", wake); return st;
   }
 
-  /* ---------- 1. waves ---------- */
-  const NX = 192, NZ = 128, WX = 8.4, WZ = 5.6;                       // grid of the field and size of the floor it covers: x from -WX/2 to WX/2, z from 0 (far) to WZ (near)
-  const LAND = `
-  uniform sampler2D field; uniform float time; uniform mat4 cam; const vec2 FLOOR = vec2(${WX}, ${WZ});
-  float hill(vec2 p, vec2 c, float s){ p -= c; return exp(-dot(p, p) / (2. * s * s)); }
-  float phi(vec2 p){ return texture(field, p / FLOOR + vec2(.5, 0.)).r; }
-  float land(vec2 p){ float t = time * .2618;                                                       // the hills repeat after 24 s
-    float h = 1.18 * (.90 + .10 * sin(t)) * hill(p, vec2(-.02 + .12 * sin(t), 2.30), .40) + .80 * (.84 + .16 * sin(t + 2.1)) * hill(p, vec2(-1.12 + .10 * cos(t), 1.70), .34)
-      + .86 * (.84 + .16 * sin(t + 4.)) * hill(p, vec2(1.10 + .10 * sin(t + 1.), 2.85), .40) + .30 * (.8 + .2 * cos(2. * t)) * hill(p, vec2(-.16 + .08 * sin(t), 3.75), .27);
-    float calmer = mix(1., .62, smoothstep(2.6, 3.5, p.y));                                          // gentler in front: few and broad bands
-    h += calmer * (.052 * sin(1.9 * p.x + 1.3 * p.y + t) + .045 * sin(-1.4 * p.x + 2.6 * p.y - 2. * t) + .035 * sin(3.4 * p.x + .7 * p.y + 3. * t) + .03 * cos(2.3 * p.x - 3.1 * p.y + t));
-    return h + phi(p); }
+  /* ---------- 1. the driven atom ---------- */
+  /* Atomic units. Neighbours in this loop of orbitals differ by dl = 1 and |dm| = 1, so light can drive each step: 4f (m = 1), 3d (m = 2), 4p (m = 1), 3d (m = 0). */
+  const LEVEL = [4, 3, 4, 3].map(n => -.5 / n ** 2), RATE = 55, num = x => x.toExponential(8);
+  const PSI = `precision highp int; uniform vec2 c[4], e[4];
+  vec2 mul(vec2 a, vec2 b){ return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+  vec2 sum(vec3 p, vec2 c[4]){ float r2 = dot(p, p), r = sqrt(r2), e3 = exp(-r / 3.), e4 = exp(-r / 4.); vec2 w = p.xy, w2 = mul(w, w);
+    vec2 f = -w * (5. * p.z * p.z - r2) * e4 * ${num(1 / (768 * Math.sqrt(35)) * Math.sqrt(21 / (64 * PI)))}, d = w2 * e3 * ${num(4 / (81 * Math.sqrt(30)) * Math.sqrt(15 / (32 * PI)))};
+    vec2 q = -w * (1. - r / 4. + r2 / 80.) * e4 * ${num(Math.sqrt(5 / 3) / 16 * Math.sqrt(3 / (8 * PI)))}; float z = (3. * p.z * p.z - r2) * e3 * ${num(4 / (81 * Math.sqrt(30)) * Math.sqrt(5 / (16 * PI)))};
+    return mul(c[0], f) + mul(c[1], d) + mul(c[2], q) + c[3] * z; }
+  vec2 psi(vec3 p){ return sum(p, c); }
   `;
-  function waves(fig) {
-    const cv = fig.querySelector("canvas"), G = context(cv); if (!G) return; const { gl, prog, target, into, read } = G; fig.hidden = false;
-    const step = prog(FULL, HEAD + `in vec2 uv; out vec4 o; uniform sampler2D old; uniform vec3 src; uniform float dt; const vec2 N = vec2(${NX}., ${NZ}.);
-      void main(){ vec2 e = 1. / N; vec4 c = texture(old, uv); float l = texture(old, uv + vec2(e.x, 0.)).r + texture(old, uv - vec2(e.x, 0.)).r + texture(old, uv + vec2(0., e.y)).r + texture(old, uv - vec2(0., e.y)).r - 4. * c.r;
-        vec2 p = (uv - vec2(.5, 0.)) * vec2(${WX}, ${WZ}), d = p - src.xy, b = min(uv, 1. - uv) * N; float edge = smoothstep(16., 0., min(b.x, b.y));
-        float v = c.g + dt * (${(1.5 * 1.5 / (WX / NX) ** 2).toFixed(1)} * l - 2.6 * c.r - (.95 + 9. * edge) * c.g + src.z * exp(-dot(d, d) / .075)); o = vec4(c.r + dt * v, v, 0., 1.); }`);
-    const sheet = prog(HEAD + LAND + `out vec2 q; out float dep; const int A = 210, B = 150;
-      void main(){ int c = gl_VertexID / 6, k = gl_VertexID % 6; ivec2 g = ivec2(c % A, c / A) + ivec2(k == 1 || k == 2 || k == 4 ? 1 : 0, k == 2 || k == 4 || k == 5 ? 1 : 0);           // rows from far to near, so near waves cover far ones
-        q = (vec2(g) / vec2(A, B) - vec2(.5, 0.)) * FLOOR; gl_Position = cam * vec4(q.x, land(q), q.y, 1.); dep = gl_Position.w; }`,
-      HEAD + LAND + `in vec2 q; in float dep; out vec4 o; uniform vec3 eye;
-      void main(){ float h = land(q), e = .012; vec2 g = vec2(land(q + vec2(e, 0.)) - h, land(q + vec2(0., e)) - h) / e; vec3 n = normalize(vec3(-g.x, 1., -g.y)), v = normalize(eye - vec3(q.x, h, q.y));
-        float K = h * 36., w = fwidth(K), blur = .03, duty = mix(.16, .15, smoothstep(3., 4.2, q.y)), d = abs(fract(K) - .5), line = 1. - smoothstep(duty - w - blur, duty + w + blur, d); line = mix(line, 2. * duty, smoothstep(.45, 1.1, w));
-        float far = smoothstep(1.9, .2, q.y), near = smoothstep(3.0, 4.1, q.y), up = smoothstep(.20, .55, h), crest = smoothstep(.62, 1.22, h), g1 = 1. - abs(dot(n, v)), rim = pow(smoothstep(.42, .96, g1), 1.5), ridge = smoothstep(.03, .24, h);
-        // the hills are dark shells: faint blue lines on the side one looks at, bright pink where the surface turns away
-        vec3 face = mix(vec3(.05, .30, .78), vec3(.24, .30, .74), up), lit = mix(vec3(1., .46, .68), vec3(1., .88, .93), crest * .9), floor_ = mix(vec3(.20, .52, 1.), vec3(.94, .62, .92), smoothstep(1.6, 3.4, q.y));
-        float k = clamp(rim * 1.55 + crest * .50, 0., 1.); vec3 hillc = mix(face * .17, lit * 1.30, k), col = mix(floor_ * (.07 + .62 * near * ridge + .26 * ridge + .30 * far), hillc, up);
-        vec3 ember = vec3(1., .12, .38) * pow(g1, 5.) * up * .60, water = mix(vec3(.003, .012, .034), vec3(.006, .085, .190), clamp(near * .8 + far, 0., 1.) * (1. - .6 * ridge)) * (1. - .85 * up);
-        float fade = smoothstep(.0, .5, q.y) * smoothstep(${(WX / 2).toFixed(1)}, ${(WX / 2 - .9).toFixed(1)}, abs(q.x)), a = clamp(mix(.84, .70, up) + .45 * line * k, 0., .95) * fade; o = vec4((col * line + ember + water) * fade, a); }`);
-    const focus = prog(HEAD + LAND + `out float dep; const int A = 210, B = 150; void main(){ int c = gl_VertexID / 6, k = gl_VertexID % 6; ivec2 g = ivec2(c % A, c / A) + ivec2(k == 1 || k == 2 || k == 4 ? 1 : 0, k == 2 || k == 4 || k == 5 ? 1 : 0); vec2 q = (vec2(g) / vec2(A, B) - vec2(.5, 0.)) * FLOOR; gl_Position = cam * vec4(q.x, land(q), q.y, 1.); dep = gl_Position.w; }`,
-      HEAD + `in float dep; out vec4 o; void main(){ float c = (4.15 - dep) / dep; o = vec4(clamp(c > 0. ? (c - .13) * .50 : (-c - .10) * .55, 0., .70), 0., 0., 1.); }`);                                      // how far out of focus: the main hill is sharp
-    const dust = prog(HEAD + LAND + `uniform float px; out vec4 tint; out float soft; float r(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
-      void main(){ float i = float(gl_VertexID), life = 6. + 7. * r(i + .3), a = time / life + r(i + .7), n = floor(a), s = fract(a); vec2 p = vec2((r(i + n * 1.7) - .5) * 7.4, .3 + 3.9 * pow(r(i * 1.3 + n * 2.3), 1.35));
-        if (r(i + 5.) < .42) { float an = 6.283 * r(i + n); p = vec2(.05, 2.35) + vec2(cos(an), sin(an)) * (.25 + .75 * r(i + n + 2.)); }                                                     // many rise from the main hill
-        p += .10 * vec2(sin(time * .5 + i), cos(time * .43 + i * 2.)); float f = phi(p), h = land(p), y = h + .03 + s * (.10 + .42 * r(i + 9.)) + max(f, 0.) * (.5 + 1.1 * r(i + 4.)) * s;
-        gl_Position = cam * vec4(p.x, y, p.y, 1.); float D = gl_Position.w, c = abs(D - 4.15); soft = clamp(c * .6, 0., 1.); gl_PointSize = px * (.006 + .011 * r(i + 8.) * r(i + 11.) + .012 * c) / D * 3.6;
-        vec3 col = mix(vec3(.16, .60, 1.), vec3(1., .62, .85), smoothstep(.85, 1.30, y) * step(.3, r(i + 6.))); tint = vec4(col, sin(3.1416 * s) * (1. - .84 * soft) * smoothstep(3.8, 2.8, abs(p.x)) * mix(1., .38, smoothstep(.9, .3, abs(p.x)) * smoothstep(1.02, .7, y))); }`,
-      HEAD + `in vec4 tint; in float soft; out vec4 o; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = mix(exp(-d * d * 4.5), smoothstep(1., .60, d) * .7, soft) * tint.a; if (d > 1.) discard; o = vec4(tint.rgb * a, a * .25); }`);
-    const blurP = prog(FULL, HEAD + `in vec2 uv; out vec4 o; uniform sampler2D img; uniform vec2 d; void main(){ vec4 s = texture(img, uv) * .1964; s += (texture(img, uv + d * 1.41) + texture(img, uv - d * 1.41)) * .2969; s += (texture(img, uv + d * 3.29) + texture(img, uv - d * 3.29)) * .0945; s += (texture(img, uv + d * 5.18) + texture(img, uv - d * 5.18)) * .0104; o = s; }`);
-    const lens = prog(FULL, HEAD + `in vec2 uv; out vec4 o; uniform sampler2D img, halo, coc, cocs; uniform vec2 size; uniform float time;
-      void main(){ vec4 s = texture(img, uv); float W = 1., wide = texture(cocs, uv).r; if (wide > .015) for (int i = 0; i < 44; i++) { float r = sqrt((float(i) + .5) / 44.), a = float(i) * 2.39996; vec2 u = uv + .046 * r * vec2(cos(a) * size.y / size.x, sin(a)); float c = texture(coc, u).r, w = smoothstep(r - .12, r + .04, c); vec4 t = texture(img, u); w *= 1. + 1.6 * max(t.r, t.b); s += t * w; W += w; } s /= W;   // like a lens: every point spreads over its own circle
-        float side = smoothstep(.12, .46, abs(uv.x - .5)); vec3 mist = vec3(.10, .46, 1.) * exp(-pow((uv.y - .585) / .055, 2.)) * (.10 + .55 * side) + vec3(.62, .88, 1.) * exp(-pow((uv.y - .572) / .020, 2.)) * side * side * .55;      // blue light over the horizon
-        vec3 h = texture(halo, uv).rgb, col = s.rgb * 1.7 + h * vec3(.95, .48, .72) * .85 + mist; col = 1. - exp(-col * 1.4); col *= mix(vec3(1.), vec3(1.06, .98, 1.04), col.r);
-        vec2 e = (uv - vec2(.5, .47)) / vec2(.5, .47); e += .05 * vec2(sin(uv.y * 9. + time * .2), sin(uv.x * 7. - time * .17)); float m = smoothstep(1., .40, pow(pow(abs(e.x), 2.4) + pow(abs(e.y), 2.4), 1. / 2.4)); m *= m * (3. - 2. * m);
-        float ground = smoothstep(.68, .54, uv.y) * .93, a = max(max(ground, s.a * .9), clamp(dot(col, vec3(.35)), 0., 1.)); o = vec4(col, a) * m; }`);              // no border: it melts into the night
-    let f0 = target(NX, NZ), f1 = target(NX, NZ), pic = null, h0, h1, z0, z1, t = 7, acc = 0, W = 0, H = 0, cam, eye = [0, .98, 6.5], inv;
-    const src = { x: 0, z: 2.3, on: 0, amp: 0, tx: 0, tz: 2.3, kick: 0 };
-    const resize = res => { W = cv.clientWidth; H = cv.clientHeight; if (!W) return; const d = min(1.5, devicePixelRatio || 1, Math.sqrt(430000 / (W * H))) * res; cv.width = Math.round(W * d); cv.height = Math.round(H * d); for (const x of [pic, h0, h1, z0, z1]) x?.free(); z0 = target(cv.width >> 1, cv.height >> 1); z1 = target(cv.width >> 3, cv.height >> 3); pic = target(cv.width, cv.height); h0 = target(cv.width >> 2, cv.height >> 2); h1 = target(cv.width >> 2, cv.height >> 2);
-      const at = [0, .30, 2.3], v = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]], l = hypot(...v), c = -v[2] / l, s = v[1] / l, F = 1 / Math.tan(.5 * 2 * Math.atan(Math.tan(.36) * max(.72, min(1, 1.72 / (W / H))))) , n = .1, r = 20;       // camera looks along -z, tilted down
-      const A = (r + n) / (n - r), B = 2 * r * n / (n - r), ax = F * H / W, ty = -(c * eye[1] - -s * 0) ; const view = [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, -(c * eye[1] + s * eye[2]), -(-s * eye[1] + c * eye[2]), 1];
-      const P = [ax, 0, 0, 0, 0, F, 0, 0, 0, 0, A, -1, 0, 0, B, 0]; cam = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) cam[4 * i + j] += P[4 * k + j] * view[4 * i + k]; inv = { ax, F, c, s }; };
-    const floor = (px, py) => { const x = (2 * px / W - 1) / inv.ax, y = (1 - 2 * py / H) / inv.F, dy = inv.c * y + inv.s, dz = inv.s * y - inv.c, k = (.32 - eye[1]) / min(dy, -.06); return [clamp(eye[0] + k * x, -3.4, 3.4), clamp(eye[2] + k * dz, .7, 4.7)]; };
-    const land = p => ({ px: gl.uniformMatrix4fv(p.u("cam"), false, cam), t: gl.uniform1f(p.u("time"), t), f: read(p, "field", f0, 0) }), tri = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
+  function atom(fig) {
+    const cv = fig.querySelector("canvas"), G = context(cv); if (!G) return; const { gl, prog, target, into, read } = G; fig.hidden = false; const N = innerWidth < 700 ? 22000 : 40000;
+    /* one step: move with v = Im(grad psi / psi). The light also moves probability directly, dP = 2 Re(psi* d psi): dots are removed where dP < 0 and redrawn where dP > 0. A few Metropolis steps clean up numerical drift. */
+    const move = prog(HEAD + PSI + `layout(location = 0) in vec4 a; uniform float dt, frac; uniform uint seed; out vec4 o; out vec3 vel; uint st;
+      float rnd(){ st = st * 747796405u + 2891336453u; uint w = ((st >> ((st >> 28u) + 4u)) ^ st) * 277803737u; return float((w >> 22u) ^ w) / 4294967296.; }
+      float gain(vec3 p){ return 2. * dot(psi(p), sum(p, e)); }
+      vec3 gauss(){ float R = sqrt(-2. * log(rnd() + 1e-9)), t = 6.2831853 * rnd(), Q = sqrt(-2. * log(rnd() + 1e-9)), u = 6.2831853 * rnd(); return vec3(R * cos(t), R * sin(t), Q * cos(u)); }
+      vec3 flow(vec3 p){ const float h = .06; vec2 s = psi(p), X = psi(p + vec3(h, 0, 0)) - psi(p - vec3(h, 0, 0)), Y = psi(p + vec3(0, h, 0)) - psi(p - vec3(0, h, 0)), Z = psi(p + vec3(0, 0, h)) - psi(p - vec3(0, 0, h));
+        vec3 v = vec3(s.x * X.y - s.y * X.x, s.x * Y.y - s.y * Y.x, s.x * Z.y - s.y * Z.x) / (2. * h * max(dot(s, s), 1e-20)); float l = length(v); return v * min(1., .8 / max(l, 1e-6)); }
+      void main(){ st = uint(gl_VertexID) * 1973u + seed * 9277u + 26699u; rnd(); vec3 p = a.xyz; float age = min(1., a.w + dt * .022); vel = flow(p); if (dt > 0.) { vel = flow(p + vel * dt * .5); p += vel * dt; }
+        vec2 A = psi(p); if (dt > 0. && rnd() * dot(A, A) < -gain(p)) { vec3 q = gauss() * 13.; float w = max(gain(q), 0.); for (int i = 0; i < 48; i++) { vec3 n = (i & 3) == 0 ? gauss() * 14. : q + gauss() * 6.; float g = max(gain(n), 0.), h = (i & 3) == 0 ? exp((dot(n, n) - dot(q, q)) / 392.) : 1.; if (rnd() * w <= g * h && g > 0.) { q = n; w = g; } } if (w > 0.) { p = q; age = 0.; } }
+        else if (rnd() < frac) { vec3 q = p + 5.5 * gauss(); vec2 B = psi(q); if (rnd() * dot(A, A) < dot(B, B)) { p = q; age = 0.; } }
+        o = vec4(p, age); }`, HEAD + `out vec4 q; void main(){ q = vec4(0.); }`, ["o", "vel"]);
+    const dots = prog(HEAD + PSI + `layout(location = 0) in vec4 a; layout(location = 1) in vec3 vel; uniform vec2 rot, asp, mid; uniform float px, line; out vec4 k;
+      void main(){ vec3 p = a.xyz; float tail = line * float(gl_VertexID & 1); vec2 s = psi(p); p -= vel * tail * 15.; p = vec3(p.x, p.z, -p.y) / 25.;
+        float S = sin(rot.x), C = cos(rot.x); p.xz = mat2(C, -S, S, C) * p.xz; S = sin(rot.y); C = cos(rot.y); p.yz = mat2(C, S, -S, C) * p.yz; float z = 3.4 - p.z; gl_Position = vec4(p.xy * asp * 2.7 + mid * z, 0., z);
+        int id = line > 0. ? gl_InstanceID : gl_VertexID; float g = fract(sin(float(id) * 12.9898) * 43758.5453); gl_PointSize = px * (1.1 + 2. * g * g) * 3.4 / z;
+        float ph = .5 + .5 * cos(atan(s.y, s.x)), n = smoothstep(4.4, 2.4, z); vec3 col = mix(mix(vec3(.10, .28, .92), vec3(.50, .80, 1.), n), mix(vec3(1., .34, .13), vec3(1., .82, .60), n), smoothstep(.3, .7, ph));      // colour = phase of the wave
+        k = vec4(col, (line > 0. ? .30 * (1. - tail) : .22 + .80 * n) * a.w); }`,
+      HEAD + `in vec4 k; out vec4 o; uniform float line; void main(){ float a = 1.; if (line < .5) { float r = length(gl_PointCoord - .5) * 2.; a = exp(-r * r * 3.) * step(r, 1.); } o = vec4(k.rgb * k.a * a, 1.); }`);
+    const show = prog(FULL, HEAD + `in vec2 uv; uniform sampler2D img; uniform float bright, text; out vec4 o; void main(){ vec3 c = texture(img, uv).rgb * bright; float m = max(c.r, max(c.g, c.b)) + 1e-5, l = dot(c, vec3(.3, .5, .2)); c = max(vec3(0.), mix(vec3(l), c, 1.35)); float v = 1. - exp(-m * .62);
+      float edge = smoothstep(0., .14, min(uv.y, 1. - uv.y)) * smoothstep(0., .22, uv.x) * mix(.50, 1., smoothstep(text - .12, text + .10, uv.x)); o = vec4(min(c / m, 1.) * v, v * .85) * edge; }`);                              // see-through between the dots, so the night stays around them; dimmer behind the text
+    const store = (data, bytes) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data || bytes, gl.DYNAMIC_COPY); return b; }, first = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const g = () => (random() + random() + random() - 1.5) * 22; first.set([g(), g(), g(), 1], 4 * i); }
+    const pos = [store(first), store(null, N * 16)], vel = store(null, N * 12), tf = gl.createTransformFeedback(); gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    const layout = (i, inst, withVel) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, pos[i]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, inst); if (withVel) { gl.bindBuffer(gl.ARRAY_BUFFER, vel); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, inst); } return v; };
+    const moving = [0, 1].map(i => layout(i, 0, false)), drawn = [0, 1].map(i => [0, 1].map(inst => layout(i, inst, true))), empty = gl.createVertexArray(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    /* resonant drive of two levels: amplitudes cos(al) and -i sin(al), each turning with its own energy */
+    let wide = 1, left = 0, mid = [0, 0], n = N, cur = 0, W = 0, H = 0, k = 1, pic = null, ready = false, t = 0, a = 0, b = 1, al = .62, dal = 0, hold = 0, quick = false, seed = 1, mx = 0, my = 0, sx = 0, sy = 0; const c = new Float32Array(8), e = new Float32Array(8), ph = [0, 0, 0, 0];
+    const amps = () => { const C = cos(al), Z = sin(al), A = ph[a] - LEVEL[a] * t, B = ph[b] - LEVEL[b] * t - PI / 2; c.fill(0); e.fill(0); c.set([C * cos(A), C * sin(A)], 2 * a); c.set([Z * cos(B), Z * sin(B)], 2 * b); e.set([-Z * cos(A) * dal, -Z * sin(A) * dal], 2 * a); e.set([C * cos(B) * dal, C * sin(B) * dal], 2 * b); };
+    const advance = s => { t += s * RATE; dal = 0; if (hold > 0) { hold -= s; return; } if (al === 0) { b = (a + 1) % 4; ph[b] = ph[a]; } dal = s * PI / 2 / (quick ? 2.6 : 7); al += dal; if (al >= PI / 2) { ph[b] -= PI / 2; a = b; b = (a + 1) % 4; al = 0; hold = quick ? 3 : 1.6; quick = false; } };
+    const step = (dt, frac) => { amps(); gl.useProgram(move.P); gl.uniform2fv(move.u("c"), c); gl.uniform2fv(move.u("e"), e); gl.uniform1f(move.u("dt"), dt); gl.uniform1f(move.u("frac"), frac); gl.uniform1ui(move.u("seed"), seed = (seed * 16807) % 2147483647); gl.bindVertexArray(moving[cur]); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, tf); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, pos[1 - cur]); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 1, vel);
+      gl.enable(gl.RASTERIZER_DISCARD); gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, 0, n); gl.endTransformFeedback(); gl.disable(gl.RASTERIZER_DISCARD); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 1, null); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null); cur = 1 - cur; };
+    const settle = () => { dal = 0; for (let i = 0; i < 300; i++) step(0, 1); for (let i = 0; i < 3; i++) step(9, 0); };
+    const resize = res => { W = cv.clientWidth; H = cv.clientHeight; if (!W) return; k = min(2, devicePixelRatio || 1, Math.sqrt(2.2e6 / (W * H))) * max(res, .7); const f = fig.getBoundingClientRect(), q = cv.getBoundingClientRect(); wide = f.width; left = (f.left - q.left) / W; mid = [(f.left + f.width * .5 - q.left) / W * 2 - 1, 1 - (f.top + f.height * .5 - q.top) / H * 2]; cv.width = Math.round(W * k); cv.height = Math.round(H * k); n = Math.round(N * res); pic?.free(); pic = target(cv.width, cv.height); };          // a slow machine gets fewer dots
     function draw(dt) {
-      if (!pic) return; t += dt; const k = 1 - exp(-dt * 9); src.x += (src.tx - src.x) * k; src.z += (src.tz - src.z) * k; src.amp += ((src.on ? 1 : 0) - src.amp) * (1 - exp(-dt * 4)); src.kick *= exp(-dt * 7); gl.disable(gl.BLEND);
-      const h = 1 / 90; acc = min(acc + dt, 5 * h); gl.useProgram(step.P); while (acc >= h) { acc -= h; into(f1); read(step, "old", f0, 0); gl.uniform3f(step.u("src"), src.x, src.z, 15 * src.amp - 60 * src.kick); gl.uniform1f(step.u("dt"), h); tri(); [f0, f1] = [f1, f0]; }
-      into(pic); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.useProgram(sheet.P); land(sheet); gl.uniform3f(sheet.u("eye"), ...eye); gl.drawArrays(gl.TRIANGLES, 0, 210 * 150 * 6); gl.useProgram(dust.P); land(dust); gl.uniform1f(dust.u("px"), cv.height); gl.drawArrays(gl.POINTS, 0, 1700); gl.disable(gl.BLEND);
-      into(z0); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(focus.P); land(focus); gl.drawArrays(gl.TRIANGLES, 0, 210 * 150 * 6);
-      gl.useProgram(blurP.P); into(z1); read(blurP, "img", z0, 0); gl.uniform2f(blurP.u("d"), 0, .007); tri(); into(h1); read(blurP, "img", pic, 0); gl.uniform2f(blurP.u("d"), 1.5 / h1.w, 0); tri(); into(h0); read(blurP, "img", h1, 0); gl.uniform2f(blurP.u("d"), 0, 1.5 / h1.h); tri();
-      into(null); gl.useProgram(lens.P); read(lens, "img", pic, 0); read(lens, "halo", h0, 1); read(lens, "coc", z0, 2); read(lens, "cocs", z1, 3); gl.uniform1f(lens.u("time"), t); gl.uniform2f(lens.u("size"), cv.width, cv.height); tri();
+      if (!pic) return; if (!ready) { ready = true; settle(); } const f = 1 - exp(-dt * 3); sx += f * (mx - sx); sy += f * (my - sy); if (dt) for (let i = 0; i < 2; i++) { advance(dt / 2); step(dt * RATE / 2, .45 * dt); }
+      into(pic); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); amps(); const m = left > .1 ? wide * 1.42 : wide * 1.36; gl.useProgram(dots.P); gl.uniform2fv(dots.u("c"), c); gl.uniform2f(dots.u("asp"), m / W, m / H); gl.uniform2f(dots.u("mid"), ...mid); gl.uniform2f(dots.u("rot"), sx * .7, .62 + sy * .4); gl.uniform1f(dots.u("px"), k * max(.85, m / 760));
+      gl.uniform1f(dots.u("line"), 1); gl.bindVertexArray(drawn[cur][1]); gl.drawArraysInstanced(gl.LINES, 0, 2, n); gl.uniform1f(dots.u("line"), 0); gl.bindVertexArray(drawn[cur][0]); gl.drawArrays(gl.POINTS, 0, n);
+      into(null); gl.disable(gl.BLEND); gl.bindVertexArray(empty); gl.useProgram(show.P); read(show, "img", pic, 0); gl.uniform1f(show.u("text"), left > .1 ? left : -1); gl.uniform1f(show.u("bright"), min(2, 40000 / n * 1.15)); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    const move = e => { const b = cv.getBoundingClientRect(), p = floor(e.clientX - b.left, e.clientY - b.top); src.tx = p[0]; src.tz = p[1]; if (!src.on && src.amp < .05) { src.x = p[0]; src.z = p[1]; } src.on = 1; };
-    cv.addEventListener("pointermove", move); cv.addEventListener("pointerdown", e => { move(e); src.kick = 1; }); for (const n of ["pointerleave", "pointercancel"]) cv.addEventListener(n, () => src.on = 0); cv.addEventListener("pointerup", e => { if (e.pointerType === "touch") src.on = 0; });
-    fig.__st = live(fig, gl, draw, resize); fig.__probe = () => { const a = new Float32Array(4 * NX * NZ); gl.bindFramebuffer(gl.FRAMEBUFFER, f0.fb); gl.readPixels(0, 0, NX, NZ, gl.RGBA, gl.FLOAT, a); let m = -9, l = 9, bad = 0; for (let i = 0; i < a.length; i += 4) { m = max(m, a[i]); l = min(l, a[i]); if (!Number.isFinite(a[i])) bad++; } return { max: +m.toFixed(3), min: +l.toFixed(3), bad, src: [+src.x.toFixed(2), +src.z.toFixed(2)] }; };
+    addEventListener("pointermove", ev => { if (cv.isConnected && st.run) { mx = ev.clientX / innerWidth * 2 - 1; my = ev.clientY / innerHeight * 2 - 1; } }, { passive: true });
+    fig.addEventListener("click", () => { if (calm.matches) { a = (a + 1) % 4; b = (a + 1) % 4; al = 0; settle(); draw(0); } else { quick = true; hold = 0; } });                 // a click sends the atom to the next orbital at once
+    const st = live(fig, gl, draw, resize); fig.__probe = () => { const d = new Float32Array(n * 4); gl.bindBuffer(gl.ARRAY_BUFFER, pos[cur]); gl.getBufferSubData(gl.ARRAY_BUFFER, 0, d); gl.bindBuffer(gl.ARRAY_BUFFER, null); let r = 0, q = 0, bad = 0; for (let i = 0; i < n; i++) { const R = hypot(d[4 * i], d[4 * i + 1], d[4 * i + 2]); if (!isFinite(R)) bad++; else { r += R; q += (d[4 * i + 2] / R) ** 2; } } return { a, b, share: +(cos(al) ** 2).toFixed(3), r: +(r / n).toFixed(2), cos2: +(q / n).toFixed(3), bad, n, res: +st.res.toFixed(2) }; };
+    fig.__orbital = i => { a = i; b = (i + 1) % 4; al = 0; hold = 1e9; settle(); };
   }
 
   /* ---------- 2. the notes as states on a Bloch sphere ---------- */
@@ -161,6 +149,6 @@
     const st = live(box, gl, draw, resize); box.__probe = () => ({ mode, goal, on: chosen, overlap: notes.map(q => +dot3(q.at, s).toFixed(3)), len: +hypot(...s).toFixed(4), res: st.res, bad: s.some(x => !isFinite(x)) });
   }
 
-  window.figuresStart = () => { for (const [sel, make] of [[".waves", waves], [".bloch", bloch]]) document.querySelectorAll(sel + ":not([data-on])").forEach(el => { el.dataset.on = 1; try { make(el); } catch (e) { console.error(e); if (sel === ".waves") el.hidden = true; else { el.classList.remove("live"); el.querySelectorAll("canvas, svg, .pole").forEach(x => x.remove()); } } }); };
+  window.figuresStart = () => { for (const [sel, make] of [[".atom", atom], [".bloch", bloch]]) document.querySelectorAll(sel + ":not([data-on])").forEach(el => { el.dataset.on = 1; try { make(el); } catch (e) { console.error(e); if (sel === ".atom") el.hidden = true; else { el.classList.remove("live"); el.querySelectorAll("canvas, svg, .pole").forEach(x => x.remove()); } } }); };
   figuresStart();
 }
