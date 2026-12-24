@@ -1,0 +1,8 @@
+<div class="notes-shelf">
+  {% for note in site.data.notes %}
+    <a class="note-book" href="{{ base_path }}/files/{{ note.pdf }}">
+      <img src="{{ base_path }}/images/{{ note.cover }}" alt="Cover of {{ note.title }}">
+      <span class="note-title">{{ note.title }}</span>
+    </a>
+  {% endfor %}
+</div>

@@ -1,0 +1,5 @@
+# Personal notes shown as book covers on the home page and on /notes/.
+# To add a new one, copy the three lines below. The PDF goes to files/ and the cover picture to images/.
+- title: "Open Quantum Systems"
+  cover: notes-open-quantum-systems.jpg
+  pdf: Open_Quantum_Systems_Latu_Kalita.pdf

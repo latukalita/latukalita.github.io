@@ -22,6 +22,7 @@ redirect_from:
       </p>
       <div class="button-row">
         <a href="{{ base_path }}/publications/" class="btn">Publications</a>
+        <a href="{{ base_path }}/notes/" class="btn">Notes</a>
         <a href="{{ base_path }}/cv/" class="btn">CV</a>
         <a href="{{ base_path }}/contact/" class="btn">Contact</a>
       </div>
@@ -42,21 +43,11 @@ redirect_from:
   </div>
 </section>
 
-<section class="home-section" id="publications-preview">
+<section class="home-section" id="notes-preview">
   <div class="section-heading">
-    <div class="section-label"><span>Publications</span></div>
-    <h2><a href="{{ base_path }}/publications/">Recent Papers</a></h2>
-    <p>A selection of recent preprints and manuscripts — see the <a href="{{ base_path }}/publications/">publications page</a> for the full list.</p>
+    <div class="section-label"><span>Notes</span></div>
+    <h2><a href="{{ base_path }}/notes/">Personal Notes</a></h2>
+    <p>Click a cover to read.</p>
   </div>
-  <div class="pub-grid">
-    {% assign recent_pubs = site.publications | sort: 'date' | reverse %}
-    {% for pub in recent_pubs limit:4 %}
-      {% assign paper_link = pub.journalurl | default: pub.arxivurl %}
-      <a class="card" href="{% if paper_link %}{{ paper_link }}{% else %}{{ base_path }}{{ pub.permalink }}{% endif %}">
-        <h3>{{ pub.title }}</h3>
-        <p>{{ pub.excerpt | strip_html }}</p>
-        <span class="card-meta">{{ pub.venue }}</span>
-      </a>
-    {% endfor %}
-  </div>
+  {% include notes-shelf.html %}
 </section>
